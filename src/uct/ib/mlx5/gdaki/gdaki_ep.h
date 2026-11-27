@@ -19,6 +19,8 @@ typedef struct uct_rc_gdaki_ep {
     uint8_t                          failover;
     /* Log2 of the path MTU in bytes, set when connected */
     uint8_t                          log_path_mtu;
+    /* Paused by uct_ep_failover_pause(), until failed */
+    uint8_t                          paused;
     uct_rc_gdaki_channel_block_mem_t mem;
     uct_rc_gdaki_channel_block_t     *channel_block;
 } uct_rc_gdaki_ep_t;

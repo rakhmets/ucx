@@ -10,6 +10,8 @@
 
 #include "gdaki_ep.h"
 
+#include "gdaki_failover.h"
+
 #include <ucs/async/async.h>
 #include <ucs/type/serialize.h>
 #include <uct/cuda/base/cuda_util.h>
@@ -289,6 +291,12 @@ unsigned uct_rc_gdaki_ep_err_progress(void *arg)
 
     (void)uct_rc_gdaki_ep_invalidate(tl_ep, NULL);
 
+    /* Failover handles only transport errors, the device reports others */
+    if (ep->failover && ep->dev_ep_init &&
+        (status != UCS_ERR_ENDPOINT_TIMEOUT)) {
+        (void)uct_rc_gdaki_ep_failover_set_error(iface, ep);
+    }
+
     handler_status = uct_iface_handle_ep_err(tl_iface, tl_ep, status);
     ucs_log(uct_base_iface_failure_log_level(base_iface, handler_status,
                                              status),
@@ -316,7 +324,15 @@ static UCS_CLASS_INIT_FUNC(uct_rc_gdaki_ep_t, const uct_ep_params_t *params)
     self->failover        = (params->field_mask & UCT_EP_PARAM_FIELD_FLAGS) &&
                             (params->flags & UCT_EP_PARAM_FLAG_FAILOVER);
     self->log_path_mtu    = ucs_ilog2(uct_ib_mtu_value(IBV_MTU_4096));
+    self->paused          = 0;
     uct_rc_gdaki_ep_reset_channels(self);
+
+    if (self->failover) {
+        status = uct_rc_gdaki_iface_failover_init(iface);
+        if (status != UCS_OK) {
+            return status;
+        }
+    }
 
     status = uct_rc_gdaki_ep_init_channels(iface, self);
     if (status != UCS_OK) {

@@ -57,6 +57,13 @@ typedef struct {
     /* Channel CQs subscribed to the error event channel, by CQ number,
      * protected by the async lock */
     khash_t(uct_rc_gdaki_cqs)        cqs;
+    /* Failover accesses device memory while kernels run, so it uses a
+     * non-blocking stream and a pinned buffer, created before kernels run */
+    struct {
+        CUstream stream;
+        void     *buf;
+        size_t   buf_size;
+    } failover;
 } uct_rc_gdaki_iface_t;
 
 
