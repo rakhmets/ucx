@@ -325,6 +325,7 @@ static UCS_CLASS_INIT_FUNC(uct_rc_gdaki_ep_t, const uct_ep_params_t *params)
                             (params->flags & UCT_EP_PARAM_FLAG_FAILOVER);
     self->log_path_mtu    = ucs_ilog2(uct_ib_mtu_value(IBV_MTU_4096));
     self->paused          = 0;
+    self->move_state      = UCT_RC_GDAKI_MOVE_STATE_NONE;
     uct_rc_gdaki_ep_reset_channels(self);
 
     if (self->failover) {
